@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CVS Schedule</title>
+
+<style>
+body { font-family: Arial; background:white; text-align:center; }
+h2 { margin:5px; }
+
+table { border-collapse: collapse; margin:auto; font-size:11px; width:95%; }
+td, th { border:1px solid black; padding:4px; text-align:center; }
+
+.name { text-align:left; font-weight:bold; }
+.total { font-weight:bold; background:#eee; }
+
+input { width:90px; border:none; text-align:center; }
+select { border:none; }
+
+.cell { display:flex; flex-direction:column; }
+
+.duration { font-size:10px; color:#333; }
+
+#topBar {
+position:fixed;
+top:10px;
+right:10px;
+}
+
+@media print {
+button, select { display:none; }
+input { border:none; }
+}
+</style>
+</head>
+
+<body>
+
+<div id="topBar">
+<button onclick="saveAndPrint()">💾 Save / Print</button>
+</div>
+
+<h2>Weekly Store Schedule</h2>
+
+<table id="schedule"></table>
+
+<br>
+<button onclick="calculate()">Calculate</button>
+
+<script>
+const employees = [
+"Casey, Brian",
+"Gomez, Christopher",
+"Trumbly, Tyler",
+"Bitzel, Roger",
+"Lobatos, Diego",
+"Pimentel, Blake",
+"Pimentel, Nicholas",
+"Prazanowski, Keira",
+"Salas, Berlynn",
+"Sayaphone, Kelly"
+];
+
+const days = ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
+
+const table = document.getElementById("schedule");
+
+// Header
+let header = "<tr><th>Employee</th>";
+days.forEach(d => header += `<th>${d}</th>`);
+header += "<th>Total</th></tr>";
+table.innerHTML += header;
+
+// Rows
+employees.forEach((emp,i)=>{
+let row = `<tr><td class="name">${emp}</td>`;
+
+days.forEach((d,j)=>{
+row += `<td>
+<div class="cell">
+<div class="duration" id="dur-${i}-${j}">Duration: 0</div>
+<input id="shift-${i}-${j}" placeholder="7:30-3:30">
+<select id="type-${i}-${j}">
+<option>FS</option>
+<option>RX</option>
+</select>
+</div>
+</td>`;
+});
+
+row += `<td class="total" id="total-${i}">0</td></tr>`;
+table.innerHTML += row;
+});
+
+// time calc
+function getHours(shift){
+if(!shift.includes("-")) return 0;
+
+let [start,end] = shift.split("-");
+
+function toMin(t){
+let p=t.split(":");
+let h=parseInt(p[0]);
+let m=p[1]?parseInt(p[1]):0;
+return h*60+m;
+}
+
+let s=toMin(start);
+let e=toMin(end);
+
+if(e<=s) e+=12*60;
+
+return (e-s)/60;
+}
+
+// calculate
+function calculate(){
+let weekTotal=0;
+
+for(let i=0;i<employees.length;i++){
+let total=0;
+
+for(let j=0;j<days.length;j++){
+let val=document.getElementById(`shift-${i}-${j}`).value;
+let hrs=getHours(val);
+
+total+=hrs;
+
+// show duration like CVS
+document.getElementById(`dur-${i}-${j}`).innerText =
+hrs>0 ? "Duration: "+hrs.toFixed(2) : "Duration: 0";
+}
+
+document.getElementById(`total-${i}`).innerText=total.toFixed(2);
+weekTotal+=total;
+}
+}
+
+// save + print
+function saveAndPrint(){
+let data=[];
+
+for(let i=0;i<employees.length;i++){
+let row=[];
+for(let j=0;j<days.length;j++){
+row.push({
+shift:document.getElementById(`shift-${i}-${j}`).value,
+type:document.getElementById(`type-${i}-${j}`).value
+});
+}
+data.push(row);
+}
+
+localStorage.setItem("cvs",JSON.stringify(data));
+window.print();
+}
+
+// load
+window.onload=()=>{
+let saved=JSON.parse(localStorage.getItem("cvs"));
+
+if(saved){
+for(let i=0;i<employees.length;i++){
+for(let j=0;j<days.length;j++){
+document.getElementById(`shift-${i}-${j}`).value=saved[i][j].shift;
+document.getElementById(`type-${i}-${j}`).value=saved[i][j].type;
+}
+}
+}
+};
+</script>
+
+</body>
+</html>
